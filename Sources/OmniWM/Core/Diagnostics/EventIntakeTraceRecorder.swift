@@ -58,8 +58,7 @@ enum EventIntakeTrace {
             cgsIdentity(event)
         case let .axWindow(event):
             axIdentity(event)
-        case let .application(event),
-             let .observedApplication(event, _):
+        case let .application(event):
             applicationIdentity(event)
         case let .activationFactsResolved(facts):
             Identity(kind: "activation-facts", pid: facts.pid, windowId: facts.focusedWindow?.axRef.windowId ?? 0)
@@ -68,7 +67,6 @@ enum EventIntakeTrace {
         case .activeSpaceChanged: Identity(kind: "active-space")
         case .display: Identity(kind: "display")
         case .hotkeyInvocation: Identity(kind: "hotkey")
-        case .windowSwitcherAction: Identity(kind: "window-switcher")
         case .intentExpired: Identity(kind: "intent-expired")
         case .ipcCommand: Identity(kind: "ipc-command")
         case .leftMouseDown: Identity(kind: "left-mouse-down")

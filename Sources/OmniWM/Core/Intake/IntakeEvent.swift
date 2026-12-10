@@ -7,14 +7,12 @@ import Dispatch
 enum IntakeEvent: Sendable {
     case axWindow(AXWindowIntakeEvent)
     case application(ApplicationIntakeEvent)
-    case observedApplication(ApplicationIntakeEvent, ScriptApplicationIntake)
     case activationFactsResolved(ActivationFacts)
     case focusedAdmissionRetryFactRequestSuperseded(AdmissionRetryExecution)
     case activeSpaceChanged
     case cgs(CGSWindowEvent)
     case display(DisplayConfigurationObserver.DisplayEvent)
     case hotkeyInvocation(HotkeyInvocation)
-    case windowSwitcherAction(WindowSwitcherAction, generation: UInt64)
     case intentExpired(intentId: IntentID, deadlineGeneration: UInt64)
     case ipcCommand(IPCCommandIntake)
     case leftMouseDown(LeftMouseDownIntake)

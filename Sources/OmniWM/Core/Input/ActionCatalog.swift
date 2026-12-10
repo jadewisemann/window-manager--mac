@@ -76,16 +76,12 @@ enum ActionCatalog {
 
     static func spec(for command: HotkeyCommand) -> ActionSpec? {
         switch command {
-        case let .shellToggle(name): shellToggleSpec(name: name)
-        case let .openApp(bundleID): openAppSpec(bundleID: bundleID)
-        case let .shellAppOpen(id): shellAppSpec(appID: id)
-        case let .shellAppNewWindow(id): shellAppSpec(appID: id, newWindow: true)
         default: specsByCommand[command] ?? workspaceNumberSpec(for: command)
         }
     }
 
     static func dynamicSpec(for id: String) -> ActionSpec? {
-        workspaceNumberSpec(for: id) ?? shellToggleSpec(for: id) ?? openAppSpec(for: id) ?? shellAppSpec(for: id)
+        workspaceNumberSpec(for: id)
     }
 
     static func normalizedSearchTerms(for id: String) -> [String]? {
@@ -97,7 +93,6 @@ enum ActionCatalog {
     }
 
     static func layoutCompatibility(for command: HotkeyCommand) -> LayoutCompatibility? {
-        if case .openApp = command { return compatibility(for: command) }
         return spec(for: command)?.layoutCompatibility
     }
 
@@ -180,9 +175,7 @@ enum ActionCatalog {
         appendFocusedResizeBindings(&specs)
         appendDirectionalResizeBindings(&specs)
         appendPreselectionBindings(&specs)
-        specs.append(contentsOf: IPCMediaCommand.allCases.map { $0.actionSpec() })
         specs.append(contentsOf: IPCKeyboardModeCommand.allCases.map { $0.actionSpec() })
-        appendShellAppBindings(&specs)
         appendLayoutHistoryBindings(&specs)
         appendLocalShortcutBindings(&specs)
         appendPresentationBindings(&specs)
@@ -218,38 +211,20 @@ enum ActionCatalog {
         case .moveColumn(.up),
              .moveColumn(.down):
             .dwindle
-        case .configFunction,
-             .namedKeyMode,
-             .runProgram,
-             .showNotice,
-             .focus,
+        case .focus,
              .move,
              .moveColumn(.left),
              .moveColumn(.right),
              .monitorFocus,
              .fullscreen,
-             .openCommandPalette,
-             .openCommandPaletteMode,
-             .paletteShortcut,
              .overviewShortcut,
-             .windowSwitcher,
              .raiseAllFloatingWindows,
              .toggleFloatingFocus,
              .rescueOffscreenWindows,
              .windowState,
-             .openMenuAnywhere,
-             .openSettings,
-             .openCommunity,
-             .openWelcome,
              .windowMark,
-             .renameWorkspace,
              .presentation,
-             .media,
-             .keyboardMode,
-             .shellToggle,
-             .shellAppOpen,
-             .shellAppNewWindow,
-             .openApp:
+             .keyboardMode:
             .shared
         case let .focusNavigation(action): action.compatibility
         case let .windowMovement(action): action.compatibility
@@ -261,8 +236,6 @@ enum ActionCatalog {
         }
     }
 
-    private static let openPaletteTitle = "Toggle Command Palette"
-
     private static func floatingTitle(for command: HotkeyCommand) -> String {
         switch command {
         case .raiseAllFloatingWindows: "Raise All Floating Windows"
@@ -273,37 +246,19 @@ enum ActionCatalog {
 
     private static func titleResource(for command: HotkeyCommand) -> String {
         switch command {
-        case .configFunction,
-             .namedKeyMode,
-             .runProgram,
-             .showNotice: "Script Shortcuts"
         case let .focus(direction): focusTitle(direction)
         case let .move(direction): moveTitle(direction)
         case let .monitorFocus(command): command.actionDisplayName()
         case let .fullscreen(command): command.actionDisplayName()
         case let .moveColumn(direction): moveContainerTitle(direction)
-        case .openCommandPalette: openPaletteTitle
-        case let .openCommandPaletteMode(mode): mode.actionDisplayName()
-        case let .paletteShortcut(shortcut): shortcut.title
         case let .overviewShortcut(shortcut): shortcut.title
-        case .windowSwitcher: "Window Switcher"
         case .raiseAllFloatingWindows,
              .toggleFloatingFocus,
              .rescueOffscreenWindows: floatingTitle(for: command)
         case let .windowState(command): command.actionDisplayName()
-        case .openMenuAnywhere: openMenuAnywhereTitle
-        case .openWelcome: openWelcomeTitle
-        case .openSettings: openSettingsTitle
-        case .openCommunity: openCommunityTitle
         case let .windowMark(action): action.actionDisplayName()
-        case .renameWorkspace: renameWorkspaceTitle
         case let .presentation(command): command.actionDisplayName()
-        case let .media(command): command.actionDisplayName()
         case let .keyboardMode(command): command.actionDisplayName()
-        case let .shellToggle(name): "Toggle \(name)"
-        case .shellAppOpen: shellAppExampleTitle
-        case .shellAppNewWindow: shellAppNewWindowExampleTitle
-        case let .openApp(bundleID): openAppTitle(bundleID: bundleID)
         case let .focusNavigation(action): action.actionDisplayName()
         case let .windowMovement(action): action.actionDisplayName()
         case let .column(action): action.actionDisplayName()

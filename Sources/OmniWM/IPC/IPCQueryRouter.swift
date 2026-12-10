@@ -40,50 +40,15 @@ final class IPCQueryRouter {
         )
     }
 
+    /// Shell widgets and the workspace bar are gone; these queries keep their shape and report nothing.
     func shellWidgetsResult() -> IPCShellWidgetsQueryResult {
-        let report = controller.workspaceBarManager.shellHost?.widgetReport ?? .empty
-        return IPCShellWidgetsQueryResult(
-            profile: report.profile,
-            widgets: report.widgets.map {
-                IPCShellWidget(
-                    name: $0.name, source: $0.source, state: $0.state.rawValue,
-                    error: $0.error, placements: $0.placements
-                )
-            },
-            problems: report.problems
-        )
+        IPCShellWidgetsQueryResult(profile: "", widgets: [])
     }
 
     func workspaceBarResult() -> IPCWorkspaceBarQueryResult {
-        let monitors = controller.workspaceManager.monitors.map { monitor in
-            let resolved = controller.settings.workspaceBar.resolved(for: monitor)
-            let isVisible = controller.isWorkspaceBarVisible(on: monitor, resolved: resolved)
-            let geometry = WorkspaceBarGeometry.resolve(
-                monitor: monitor,
-                resolved: resolved,
-                isVisible: isVisible
-            )
-            let projection = controller.workspaceBarProjection(
-                for: monitor,
-                projection: resolved.projectionOptions()
-            )
-
-            return IPCWorkspaceBarMonitor(
-                id: IPCDisplayRef.identifier(monitor.id),
-                name: monitor.name,
-                enabled: resolved.enabled,
-                isVisible: isVisible,
-                showLabels: resolved.showLabels,
-                backgroundOpacity: resolved.backgroundOpacity,
-                barHeight: Double(geometry.barHeight),
-                scratchpads: projection.scratchpads.map(workspaceBarScratchpad(from:)),
-                workspaces: projection.items.map(workspaceBarWorkspace(from:))
-            )
-        }
-
-        return IPCWorkspaceBarQueryResult(
+        IPCWorkspaceBarQueryResult(
             interactionMonitorId: controller.workspaceManager.interactionMonitorId.map(IPCDisplayRef.identifier),
-            monitors: monitors
+            monitors: []
         )
     }
 
@@ -158,11 +123,7 @@ final class IPCQueryRouter {
         let monitor = controller.workspaceManager.monitor(for: entry.workspaceId)
         let appInfo = controller.appInfoCache.info(for: entry.pid)
         let frame: CGRect?
-        if let axRef = entry.axRef {
-            frame = AXWindowService.framePreferFast(axRef)
-        } else {
-            frame = controller.shellAppWindowManager.frame(for: entry.token)
-        }
+        frame = entry.axRef.flatMap(AXWindowService.framePreferFast)
         let hosted = entry.target.hostedMetadata
         let snapshot = IPCFocusedWindowSnapshot(
             id: IPCWindowOpaqueID.encode(token: focusedToken, sessionToken: sessionToken),
@@ -316,43 +277,6 @@ extension IPCQueryRouter {
 }
 
 extension IPCQueryRouter {
-    private func workspaceBarWorkspace(from item: WorkspaceBarItem) -> IPCWorkspaceBarWorkspace {
-        IPCWorkspaceBarWorkspace(
-            id: item.id.uuidString,
-            rawName: item.rawName,
-            displayName: item.name,
-            number: workspaceNumber(from: item.rawName),
-            isFocused: item.isFocused,
-            windows: item.windows.map(workspaceBarApp(from:))
-        )
-    }
-
-    private func workspaceBarApp(from item: WorkspaceBarWindowItem) -> IPCWorkspaceBarApp {
-        IPCWorkspaceBarApp(
-            id: IPCWindowOpaqueID.encode(token: item.id, sessionToken: sessionToken),
-            appName: item.appName,
-            bundleId: item.bundleId,
-            isFocused: item.isFocused,
-            windowCount: item.windowCount,
-            allWindows: item.allWindows.map { window in
-                IPCWorkspaceBarWindow(
-                    id: IPCWindowOpaqueID.encode(token: window.id, sessionToken: sessionToken),
-                    title: window.title,
-                    isFocused: window.isFocused
-                )
-            }
-        )
-    }
-
-    private func workspaceBarScratchpad(from item: WorkspaceBarScratchpadItem) -> IPCWorkspaceBarScratchpad {
-        IPCWorkspaceBarScratchpad(
-            index: item.index,
-            label: item.label,
-            windows: item.windows.map(workspaceBarApp(from:)),
-            isVisible: item.isVisible
-        )
-    }
-
     private func displaySnapshot(
         from monitor: Monitor,
         currentMonitorId: Monitor.ID?,
@@ -389,7 +313,7 @@ extension IPCQueryRouter {
             menuBarHeight: IPCQuerySelection.include("menu-bar-height", in: fields)
                 ? Double(max(0, monitor.frame.maxY - monitor.visibleFrame.maxY)) : nil,
             barFrames: IPCQuerySelection.include("bar-frames", in: fields)
-                ? controller.workspaceBarManager.visibleBarFrames(on: monitor.id).map(IPCRect.init) : nil,
+                ? [] : nil,
             reservedInsets: IPCQuerySelection.include("reserved-insets", in: fields)
                 ? controller.workspaceBarReservedInsets(for: monitor).ipcInsets : nil
         )

@@ -16,9 +16,6 @@ final class SettingsStore {
     let niri = NiriSettings()
     let dwindle: DwindlePreferences
     let gestures = GestureSettings()
-    let workspaceBar = WorkspaceBarSettings()
-    let island = IslandSettings()
-    let shellPermissions = ShellPermissionSettings()
     let workspaces = WorkspaceSettings()
 
     private let persistence: SettingsFilePersistence
@@ -31,22 +28,16 @@ final class SettingsStore {
 
     var onIPCEnabledChanged: (@MainActor (Bool) -> Void)?
     var onSlideWorkspaceSwitchesChanged: (@MainActor () -> Void)?
-    var onShowSecureInputExplanationChanged: (@MainActor (Bool) -> Void)?
     var onExternalSettingsReloaded: (@MainActor () -> Void)?
     var onConfirmedSettingsEdit: (@MainActor () -> Void)?
     var onConfigNoticeChanged: (@MainActor () -> Void)?
-    var onConfigScriptNoticeChanged: (@MainActor () -> Void)?
     var onTrackpadGestureAvailabilityChanged: (@MainActor (Bool) -> Void)?
     var onPointerSettingsChanged: (@MainActor () -> Void)?
     var onDynamicHotkeysChanged: (@MainActor () -> Void)?
     var liveWorkspaceNamesForHotkeys: (@MainActor () -> [String])?
-    var liveShellNamesForHotkeys: (@MainActor () -> [String])?
     @ObservationIgnored var lastDynamicHotkeys: (inputs: DynamicHotkeyInputs, result: [HotkeyBinding])?
     private(set) var configNotice: SettingsConfigNotice?
     var tomlImportNotice: TOMLImportNotice?
-    @ObservationIgnored var configScriptCallbackError: String?
-    var configScriptLoadError: String?
-    var configScriptShortcutConflicts: ConfigScriptShortcutConflicts?
 
     var hotkeysEnabled = SettingsStore.defaultExport.hotkeysEnabled {
         didSet { scheduleSave() }
@@ -55,10 +46,7 @@ final class SettingsStore {
     let borders = BorderSettings()
 
     let overview = OverviewSettings()
-    let windowSwitcher = WindowSwitcherSettings()
     let keyboardModes = KeyboardModeSettings()
-    let commandPalette = CommandPaletteSettings()
-    let appTheming = AppThemingSettings()
 
     var hotkeyBindings = SettingsStore.defaultExport.hotkeyBindings {
         didSet { scheduleSave() }
@@ -99,31 +87,11 @@ final class SettingsStore {
         }
     }
 
-    @discardableResult
-    func setScriptAppRules(_ rules: [AppRule]) -> Bool {
-        ruleSet.setScriptRules(rules, configured: appRules)
-    }
-
-    var preventSleepEnabled = SettingsStore.defaultExport.preventSleepEnabled {
-        didSet { scheduleSave() }
-    }
-
-    var updateChecksEnabled = SettingsStore.defaultExport.updateChecksEnabled {
-        didSet { scheduleSave() }
-    }
-
     var ipcEnabled = SettingsStore.defaultExport.ipcEnabled {
         didSet { saveChange(\.ipcEnabled, from: oldValue) { onIPCEnabledChanged?($0) } }
     }
 
     let statusBar = StatusBarSettings()
-    let statusMenu = StatusMenuSettings()
-
-    let hiddenBar = HiddenBarSettings()
-
-    var commandPaletteLastMode = RuntimeStateStore.defaultCommandPaletteLastMode {
-        didSet { runtimeState.commandPaletteLastMode = commandPaletteLastMode }
-    }
 
     var animationsEnabled = SettingsStore.defaultExport.animationsEnabled {
         didSet { scheduleSave() }
@@ -148,25 +116,6 @@ final class SettingsStore {
         _slideWorkspaceSwitches
     }
 
-    var pausePalettePasteDuringSecureInput = SettingsStore.defaultExport.pausePalettePasteDuringSecureInput {
-        didSet { scheduleSave() }
-    }
-
-    var showSecureInputExplanation = SettingsStore.defaultExport.showSecureInputExplanation {
-        didSet {
-            saveChange(\.showSecureInputExplanation, from: oldValue) { onShowSecureInputExplanationChanged?($0) }
-        }
-    }
-
-    var launcher = LauncherConfiguration() {
-        didSet {
-            if launcher.entries != oldValue.entries { reconcileDynamicHotkeys() }
-            scheduleSave()
-        }
-    }
-
-    let clipboard = ClipboardSettings()
-
     var tabRailAppIcons = SettingsStore.defaultExport.tabRailAppIcons {
         didSet { scheduleSave() }
     }
@@ -179,10 +128,6 @@ final class SettingsStore {
         _tabRailMode
     }
 
-    var monitorSetupStatus = RuntimeStateStore.defaultMonitorSetupStatus {
-        didSet { runtimeState.monitorSetupStatus = monitorSetupStatus }
-    }
-
     init(
         persistence: SettingsFilePersistence = SettingsFilePersistence(),
         runtimeState: RuntimeStateStore = RuntimeStateStore(),
@@ -192,8 +137,6 @@ final class SettingsStore {
         self.persistence = persistence
         self.runtimeState = runtimeState
         self.autosaveEnabled = autosaveEnabled
-        commandPaletteLastMode = runtimeState.commandPaletteLastMode
-        monitorSetupStatus = runtimeState.monitorSetupStatus
 
         focus.onChange = { [weak self] in self?.scheduleSave() }
         pointer.onChange = { [weak self] in self?.pointerSettingsDidChange() }
@@ -205,11 +148,6 @@ final class SettingsStore {
             self?.pointerSettingsDidChange()
             self?.notifyTrackpadAvailabilityIfChanged()
         }
-        workspaceBar.onChange = { [weak self] in self?.layoutConfigurationDidChange() }
-        workspaceBar.onNotificationBadgesChange = { [weak self] in self?.scheduleSave() }
-        island.onChange = { [weak self] in self?.scheduleSave() }
-        shellPermissions.onChange = { [weak self] in self?.scheduleSave() }
-        appTheming.onChange = { [weak self] in self?.scheduleSave() }
         workspaces.onChange = { [weak self] in self?.workspacesDidChange(configuredNamesChanged: $0) }
         borders.onChange = { [weak self] in self?.layoutConfigurationDidChange() }
         overview.onChange = { [weak self] in
@@ -222,7 +160,6 @@ final class SettingsStore {
         let outcome = persistence.loadOutcome()
         transitionConfigNotice(to: outcome.notice)
         applyExport(outcome.export ?? SettingsExport.defaults())
-        shellPermissions.loadLocalApprovals(in: runtimeState.directoryURL, matching: outcome.export?.shellPermissions)
         persistence.recordAppliedExport(toExport())
         connectFormulaEdits(to: persistence)
         persistence.setExternalChangeHandler { [weak self] outcome in
@@ -320,64 +257,12 @@ extension SettingsStore {
         runtimeState.directoryURL
     }
 
-    var commandPaletteApplicationsViewStyle: LauncherViewStyle {
-        get { runtimeState.commandPaletteViewStyle(for: .applications) }
-        set { runtimeState.setCommandPaletteViewStyle(newValue, for: .applications) }
-    }
-
-    var commandPaletteFilesViewStyle: LauncherViewStyle {
-        get { runtimeState.commandPaletteViewStyle(for: .files) }
-        set { runtimeState.setCommandPaletteViewStyle(newValue, for: .files) }
-    }
-
-    func recordLauncherLaunch(targetID: String, query: String, displayName: String? = nil) {
-        runtimeState.recordLauncherLaunch(
-            targetID: targetID,
-            displayName: displayName ?? URL(fileURLWithPath: targetID).lastPathComponent,
-            query: query
-        )
-    }
-
-    func launcherShortcutTarget(for query: String) -> String? {
-        runtimeState.launcherShortcutTarget(for: query)
-    }
-
-    func launcherLaunches(for targetID: String) -> [LauncherLaunch] {
-        runtimeState.launcherLaunches(for: targetID)
-    }
-
-    var launcherLaunchesSnapshot: [String: [LauncherLaunch]] {
-        runtimeState.launcherLaunchesSnapshot
-    }
-
-    func recordUnifiedSearchPick(query: String, key: UnifiedSearchPickKey) {
-        runtimeState.recordUnifiedSearchPick(query: query, key: key)
-    }
-
-    func unifiedSearchLearnedPicks(for query: String) -> [UnifiedSearchPickKey] {
-        runtimeState.unifiedSearchLearnedPicks(for: query)
-    }
-
-    func clearUnifiedSearchPickHistory() {
-        runtimeState.clearUnifiedSearchPickHistory()
-    }
-
-    var launcherHiddenSuggestions: Set<String> {
-        get { runtimeState.launcherHiddenSuggestions }
-        set { runtimeState.launcherHiddenSuggestions = newValue }
-    }
-
     func loadPersistedWindowRestoreCatalog() -> PersistedWindowRestoreCatalog {
         runtimeState.windowRestoreCatalog ?? .empty
     }
 
     func savePersistedWindowRestoreCatalog(_ catalog: PersistedWindowRestoreCatalog) {
         runtimeState.windowRestoreCatalog = catalog.entries.isEmpty ? nil : catalog
-    }
-
-    var appVolumes: [String: AppVolumeSetting] {
-        get { runtimeState.appVolumes }
-        set { runtimeState.appVolumes = newValue }
     }
 }
 
@@ -418,7 +303,6 @@ extension SettingsStore {
         borders.apply(export.borders)
 
         overview.apply(export.overview, baseline: SettingsStore.defaultExport.overview)
-        windowSwitcher.apply(export.windowSwitcher)
         keyboardModes.apply(export.keyboardModes)
 
         hyperKeyModifiersStorage = export.hyperKeyModifiers
@@ -426,10 +310,7 @@ extension SettingsStore {
         hotkeyBindings = withDynamicHotkeys(export.hotkeyBindings)
         systemHyperTrigger = export.systemHyperTrigger
 
-        workspaceBar.applyIdentity(export.workspaceBar)
-        island.apply(export.island)
         scratchpadLabels = SettingsStore.normalizedScratchpadLabels(export.scratchpads.labels)
-        workspaceBar.applyAppearance(export.workspaceBar, monitorOverrides: export.monitorBarSettings)
 
         appRules = export.appRules
         monitors.orientationOverrides = export.monitorOrientationSettings

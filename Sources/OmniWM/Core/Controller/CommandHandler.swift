@@ -7,15 +7,13 @@ import Foundation
 @MainActor
 final class CommandHandler {
     weak var controller: WMController?
-    var openWelcome: (() -> Void)?
-    private(set) lazy var scriptNotice = ShellTooltip(wrapping: true)
     var nativeFullscreenStateProvider: ((AXWindowRef) -> Bool)?
     var nativeFullscreenSetter: ((AXWindowRef, Bool) -> Bool)?
     var frontmostAppPidProvider: (() -> pid_t?)?
     var frontmostFocusedWindowTokenProvider: (() -> WindowToken?)?
-    var requestWindowMarkName: () -> String? = { CommandPaletteMarkNamePrompt.requestName() }
+    var requestWindowMarkName: () -> String? = { WindowMarkNamePrompt.requestName() }
     var chooseWindowMarkNameToRemove: ([String]) -> String? = {
-        CommandPaletteMarkRemovalPrompt.requestName(from: $0)
+        WindowMarkRemovalPrompt.requestName(from: $0)
     }
 
     init(controller: WMController) {
@@ -103,8 +101,6 @@ final class CommandHandler {
             controller.commandHandler
         }
         switch command {
-        case let .configFunction(id): return controller.enqueueConfigFunction(id)
-        case let .namedKeyMode(id): return controller.hotkeys.enterNamedKeyMode(id).result
         case let .focus(direction): handler.focusWindow(direction: direction)
         case let .focusNavigation(action): return handler.perform(action, controller: controller)
         case let .move(direction):
@@ -117,36 +113,17 @@ final class CommandHandler {
         case let .moveColumn(direction): handler.moveContainer(direction: direction)
         case let .sizing(action): return handler.perform(action, controller: controller)
         case let .dwindle(action): return handler.perform(action, controller: controller)
-        case .paletteShortcut,
-             .overviewShortcut: return .notFound
-        case .openCommandPalette: controller.openCommandPalette()
-        case let .openCommandPaletteMode(mode): controller.openCommandPalette(mode: CommandPaletteMode(ipc: mode))
-        case let .windowSwitcher(direction, scope):
-            let reverse = direction == .previous
-            return controller.windowSwitcherController.advanceFromAutomation(reverse: reverse, scope: scope)
+        case .overviewShortcut: return .notFound
         case .raiseAllFloatingWindows: return controller.raiseAllFloatingWindows()
         case .toggleFloatingFocus: return controller.toggleFloatingFocus()
         case .rescueOffscreenWindows: return controller.rescueOffscreenWindows() > 0 ? .executed : .noChange
         case .windowState(.toggleFloating): return controller.toggleFocusedWindowFloating()
         case .windowState(.close): return controller.closeFocusedWindow()
         case let .scratchpad(action): return handler.perform(action, controller: controller)
-        case .openMenuAnywhere: controller.openMenuAnywhere()
-        case .openSettings: controller.openSettings()
-        case .openCommunity: controller.openCommunityWindow()
-        case .openWelcome: handler.openWelcome?()
         case let .windowMark(action):
             return handler.performWindowMarkAction(action, for: controller.workspaceManager.nativeManagedFocusToken)
-        case .renameWorkspace: return controller.renameActiveWorkspace(on: source.originatingMonitor)
         case let .presentation(action): return handler.perform(action, controller: controller)
-        case let .media(action): handler.perform(action, controller: controller)
         case let .keyboardMode(command): return controller.performKeyboardModeCommand(command)
-        case let .shellToggle(name): return controller.workspaceBarManager.toggleShell(name) ? .executed : .notFound
-        case let .shellAppOpen(appID): return controller.shellAppWindowManager.open(appID) ? .executed : .notFound
-        case let .shellAppNewWindow(appID):
-            return controller.shellAppWindowManager.newWindow(appID) ? .executed : .notFound
-        case let .openApp(bundleID): return handler.openApp(bundleID, controller: controller)
-        case let .runProgram(argv): handler.runProgram(argv)
-        case let .showNotice(text): handler.scriptNotice.showTransient(text, at: controller.currentMouseLocation())
         }
         return .executed
     }
@@ -368,7 +345,6 @@ extension CommandHandler {
         configs[index] = configs[index].with(layoutType: newLayout)
         controller.settings.workspaces.configurations = configs
         guard controller.settings.workspaces.configurations == configs else { return .noChange }
-        controller.refreshStatusBar()
         controller.layoutRefreshController.requestRelayout(reason: .workspaceLayoutToggled)
         if let ipcApplicationBridge = controller.ipcApplicationBridge {
             Task {
@@ -406,7 +382,7 @@ extension CommandHandler {
     func performWindowMarkAction(_ action: WindowMarkHotkeyAction, for token: WindowToken?) -> ExternalCommandResult {
         guard let controller else { return .notFound }
         let expectedHandle = token.flatMap { controller.workspaceManager.handle(for: $0) }
-        let interaction = CommandPaletteMarkInteraction(
+        let interaction = WindowMarkInteraction(
             selectedWindowToken: token,
             isEligibleWindow: { token in
                 guard let expectedHandle,
@@ -445,32 +421,6 @@ extension CommandHandler {
              .noSelectedWindow,
              .staleMark:
             .windowActionFailed
-        }
-    }
-
-    private func openApp(_ bundleID: String, controller: WMController) -> ExternalCommandResult {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
-            return .notFound
-        }
-        controller.commandPaletteController.actionExecutor.perform(.openApplication(
-            controller,
-            LauncherApplicationResult(
-                bundleURL: url,
-                bundleIdentifier: bundleID,
-                displayName: FileManager.default.displayName(atPath: url.path)
-            ),
-            ""
-        ))
-        return .executed
-    }
-
-    private func runProgram(_ argv: [String]) {
-        Task { @concurrent in
-            do {
-                try await LauncherProcess.start(argv)
-            } catch {
-                Log.config.error("omniwm.run: \(error.localizedDescription)")
-            }
         }
     }
 }

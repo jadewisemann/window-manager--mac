@@ -17,8 +17,7 @@ extension WorkspaceManager {
     func setWindowMinimized(
         _ minimized: Bool,
         token: WindowToken,
-        source: WMEventSource = .ax,
-        publishesEvent: Bool = true
+        source: WMEventSource = .ax
     ) -> Bool {
         guard let (workspaceId, isMinimized) = withEntry(token, { ($0.workspaceId, $0.observedState.isMinimized) }),
               isMinimized != minimized
@@ -39,11 +38,7 @@ extension WorkspaceManager {
             }
             drainPendingRuntimeMonitorOverrideClears()
         }
-        if let observer = scriptWindowMinimizeObserver, publishesEvent {
-            observer.commitMinimization(of: token, minimized: minimized, in: self, commit: commit)
-        } else {
-            commit()
-        }
+        commit()
         return true
     }
 

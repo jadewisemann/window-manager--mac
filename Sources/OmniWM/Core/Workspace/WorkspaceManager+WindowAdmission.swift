@@ -76,15 +76,14 @@ extension WorkspaceManager {
         initialPlacement: NiriInitialPlacement?, changedFocus: Bool
     ) {
         if let initialPlacement { niriEngine?.noteInitialPlacement(initialPlacement, for: token) }
-        let minimized = isMinimized && setWindowMinimized(
-            true, token: token, source: .workspaceManager, publishesEvent: !isNew
-        )
+        if isMinimized {
+            setWindowMinimized(true, token: token, source: .workspaceManager)
+        }
         publishNativeWindowPresence(token)
         if changedFocus {
             notifySessionStateChanged()
             drainPendingRuntimeMonitorOverrideClears()
         }
-        if isNew { publishInitialWindowState(token, minimized: minimized) }
     }
 
     private func publishNativeWindowPresence(_ token: WindowToken) {
@@ -92,16 +91,6 @@ extension WorkspaceManager {
         if let handle = windowQueries.handle(for: token) {
             onWindowPresenceObserved?(handle)
         }
-    }
-
-    private func publishInitialWindowState(_ token: WindowToken, minimized: Bool) {
-        reserveScriptWindowGeometry()
-        if scriptWindowOpenObserver != nil { publishOpenedWindow(token) }
-        if minimized, scriptWindowMinimizeObserver != nil { publishWindowState(
-            .windowMinimize,
-            token: token,
-            value: .minimized(true)
-        ) }
     }
 
     func addSteamUpdaterWindow(
@@ -169,11 +158,9 @@ extension WorkspaceManager {
                 initialFrame: initialFrame
             )
         )
-        reserveScriptWindowGeometry()
         if let handle = windowQueries.handle(for: token) {
             onWindowPresenceObserved?(handle)
         }
-        if scriptWindowOpenObserver != nil { publishOpenedWindow(token) }
         return token
     }
 

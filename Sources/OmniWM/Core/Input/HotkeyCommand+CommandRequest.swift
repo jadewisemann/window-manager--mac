@@ -12,24 +12,20 @@ extension HotkeyCommand {
         case let .sizing(command): self.init(ipc: command)
         case let .dwindle(command): self.init(ipc: command)
         case let .scratchpad(command): self.init(ipc: command)
-        case .openCommandPalette: self = .openCommandPalette
         case .toggleFloatingFocus: self = .toggleFloatingFocus
         case .workspaceLayout(.toggle): self = .workspace(.toggleLayout)
         case let .fullscreen(command): self = .fullscreen(command)
-        case let .presentation(command): self = .presentation(command)
-        case let .media(command): self = .media(command)
+        case let .presentation(command):
+            guard command == .overview else { return nil }
+            self = .presentation(command)
         case let .keyboardMode(command): self = .keyboardMode(command)
         case let .windowState(command): self = .windowState(command)
-        case .openMenuAnywhere: self = .openMenuAnywhere
-        case .openSettings: self = .openSettings
-        case let .shellAppOpen(appID): self = .shellAppOpen(appID)
-        case let .shellAppNewWindow(appID): self = .shellAppNewWindow(appID)
+        case .openCommandPalette, .openCommandPaletteMode, .windowSwitcher, .media, .openMenuAnywhere,
+             .openSettings, .shellAppOpen, .shellAppNewWindow:
+            return nil
         case let .workspace(action): self.init(workspace: action)
         case let .monitorFocus(action): self = .monitorFocus(action)
         case let .swapWorkspaceWithMonitor(direction): self = .workspace(.swapWithMonitor(Direction(ipc: direction)))
-        case let .openCommandPaletteMode(mode): self = .openCommandPaletteMode(mode)
-        case let .windowSwitcher(direction, scope):
-            self = .windowSwitcher(direction: direction, scope: scope.map(WindowSwitcherScope.init(ipc:)))
         case .raiseAllFloatingWindows: self = .raiseAllFloatingWindows
         case .rescueOffscreenWindows: self = .rescueOffscreenWindows
         case let .workspaceLayout(.set(layout)): self = .workspace(.setLayout(LayoutType(ipc: layout)))
@@ -276,38 +272,6 @@ extension LayoutType {
             self = .niri
         case .dwindle:
             self = .dwindle
-        }
-    }
-}
-
-extension CommandPaletteMode {
-    init(ipc value: IPCCommandPaletteMode) {
-        switch value {
-        case .windows:
-            self = .windows
-        case .menu:
-            self = .menu
-        case .clipboard:
-            self = .clipboard
-        case .commands:
-            self = .commands
-        case .applications:
-            self = .applications
-        case .files:
-            self = .files
-        }
-    }
-}
-
-extension WindowSwitcherScope {
-    init(ipc value: IPCWindowSwitcherScope) {
-        switch value {
-        case .activeWorkspace:
-            self = .activeWorkspace
-        case .visibleWorkspaces:
-            self = .visibleWorkspaces
-        case .allWorkspaces:
-            self = .allWorkspaces
         }
     }
 }

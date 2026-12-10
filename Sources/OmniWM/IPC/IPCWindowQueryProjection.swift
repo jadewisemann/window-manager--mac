@@ -136,7 +136,7 @@ struct IPCWindowQueryProjection {
             return SkyLight.shared.getWindowBounds(UInt32(entry.windowId))
                 .map(ScreenCoordinateSpace.toAppKit(rect:)) ?? entry.observedState.frame
         }
-        guard let axRef = entry.axRef else { return controller.shellAppWindowManager.frame(for: entry.token) }
+        guard let axRef = entry.axRef else { return nil }
         return AXWindowService.framePreferFast(axRef)
     }
 

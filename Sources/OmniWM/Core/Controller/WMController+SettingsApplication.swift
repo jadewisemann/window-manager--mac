@@ -6,10 +6,6 @@ import Foundation
 import OmniWMIPC
 
 extension WMController {
-    var isHiddenBarHidingAvailable: Bool {
-        hiddenBarController.isHidingAvailable
-    }
-
     func observeConfirmedSettingsEdits() {
         settings.onConfirmedSettingsEdit = { [weak self] in
             guard let self else { return }
@@ -18,14 +14,12 @@ extension WMController {
     }
 
     func applyPersistedSettings(_ settings: SettingsStore, startServices: Bool = true) {
-        workspaceBarManager.updateShellPermissions(settings, reloadingManagedPolicy: true)
         setAnimationsEnabled(settings.animationsEnabled, persist: false)
         setAnimationSpeed(settings.animationSpeed, persist: false)
         applyCurrentAppearance()
 
         updateAppRules()
         updateHotkeyBindings(settings.hotkeyBindings)
-        updateWindowSwitcherSettings()
         updateKeyboardModeSettings()
         setHotkeysEnabled(settings.hotkeysEnabled)
 
@@ -47,19 +41,12 @@ extension WMController {
         setFocusFollowsMouse(settings.focus.followsMouse)
         setMoveMouseToFocusedWindow(settings.focus.moveMouseToFocusedWindow)
 
-        setWorkspaceBarEnabled(settings.workspaceBar.enabled)
-        setPreventSleepEnabled(settings.preventSleepEnabled)
-        syncClipboardHistoryService()
-
-        updateWorkspaceBarSettings()
-        updateHiddenBarSettings()
         _ = syncMouseWarpPolicy()
 
         if startServices {
             setEnabled(true)
         }
-        statusBarController?.applyStatusItemVisibility()
-        refreshStatusBar()
+        statusItemController?.applyVisibility()
     }
 
     func setAnimationsEnabled(_ enabled: Bool, persist: Bool = true) {
@@ -119,7 +106,6 @@ extension WMController {
 
     func applyCurrentAppearance() {
         borderUsesDarkAppearance = Self.effectiveAppearanceUsesDarkAqua
-        workspaceBarManager.updateAppearance()
         surfaceReconciler.noteWorldChanged()
     }
 
@@ -146,9 +132,6 @@ extension WMController {
 
     func refreshEffectiveAppearance(dark: Bool) {
         refreshBorderAppearance(dark: dark)
-        workspaceBarManager.refreshShellAppearance()
-        statusBarController?.updateMenuBarAppearance()
-        noteConfigScriptAppearance(dark: dark)
     }
 
     private func refreshBorderAppearance(dark: Bool) {
@@ -194,12 +177,6 @@ extension WMController {
         if settings.niri.fitToVisibleContainerCount {
             rebalanceNiriSizesForVisibleContainerCountChange()
         }
-        noteVisibleContainersChanged()
-    }
-
-    func noteVisibleContainersChanged() {
-        guard visibleContainersDemanded else { return }
-        surfaceReconciler.noteBordersAndBarsChanged()
     }
 
     private func applyPersistedLayoutSettings(_ settings: SettingsStore) {

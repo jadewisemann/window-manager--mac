@@ -124,9 +124,6 @@ extension HotkeyCenter {
         case let .keyboardMode(command):
             guard invocation.trigger?.isRepeat != true else { return }
             performKeyboardModeCommand(command)
-        case let .namedKeyMode(id):
-            guard invocation.trigger?.isRepeat != true else { return }
-            enterNamedKeyMode(id)
         default:
             onCommand?(invocation)
         }
@@ -195,14 +192,13 @@ extension HotkeyCenter {
         let enabled = keyboardTapRequiredOutsideModes
             || keyboardModeInput.capturesKeys
             || heldTapKeys.hasSuppressedKeys
-            || windowSwitcherInput.holdsKeyboard(for: .shortcut)
         if isTapEnabled(tap) != enabled {
             setTap(tap, enabled: enabled)
         }
     }
 
     var keyboardTapRequiredOutsideModes: Bool {
-        configuration.systemHyperTrigger.isEnabled || !sideSpecificDispatch.isEmpty || windowSwitcherEnabled
+        configuration.systemHyperTrigger.isEnabled || !sideSpecificDispatch.isEmpty
     }
 
     private var keyboardModeCaptureUnavailable: Bool {
@@ -229,7 +225,6 @@ extension HotkeyCenter {
     }
 
     private static func needsModeCapture(_ command: HotkeyCommand) -> Bool {
-        if case .namedKeyMode = command { return true }
         return command == .keyboardMode(.beginPrefix) || command == .keyboardMode(.toggleWindowMode)
     }
 
@@ -241,10 +236,6 @@ extension HotkeyCenter {
         } else if kind == .paused, previousKind != .paused {
             retireHeldBindings()
             applyRegistrationFilters()
-        }
-        if kind != .normal, previousKind == .normal, windowSwitcherInput.isActive {
-            windowSwitcherInput.cancel(generation: windowSwitcherInput.generation)
-            onWindowSwitcherAction?(.cancel, windowSwitcherInput.generation)
         }
         scheduleKeyboardModeTimer()
         if reconcileTap { updateEventTapEnablement() }

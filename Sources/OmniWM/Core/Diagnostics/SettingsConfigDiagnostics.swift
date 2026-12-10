@@ -7,10 +7,7 @@ enum SettingsConfigDiagnostics {
     static func issues(
         directoryURL: URL = SettingsFilePersistence.defaultDirectoryURL,
         notice: SettingsConfigNotice? = nil,
-        tomlImport: TOMLImportNotice? = nil,
-        scriptLoadError: String? = nil,
-        scriptCallbackError: String? = nil,
-        scriptShortcutConflict: String? = nil
+        tomlImport: TOMLImportNotice? = nil
     ) -> [DiagnosticsIssue] {
         var issues: [DiagnosticsIssue] = []
         if let tomlImport {
@@ -24,16 +21,6 @@ enum SettingsConfigDiagnostics {
             }
             let file = if case .tomlImportFailed = notice { "settings.toml" } else { SettingsFilePersistence.fileName }
             issues.append(DiagnosticsIssue(kind: kind, configFileURL: directoryURL.appendingPathComponent(file)))
-        }
-        for case let message? in [scriptLoadError, scriptCallbackError] {
-            let url = directoryURL.appendingPathComponent(ConfigScriptController.fileName, isDirectory: false)
-            issues.append(DiagnosticsIssue(kind: .configScriptFailed(message: message), configFileURL: url))
-        }
-        if let scriptShortcutConflict {
-            let url = directoryURL.appendingPathComponent(ConfigScriptController.fileName, isDirectory: false)
-            issues.append(DiagnosticsIssue(
-                kind: .configScriptShortcutConflict(message: scriptShortcutConflict), configFileURL: url
-            ))
         }
         return issues
     }

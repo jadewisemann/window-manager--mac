@@ -49,31 +49,17 @@ enum HotkeyCommand: Equatable, Hashable {
     case fullscreen(IPCFullscreenCommand)
     case moveColumn(Direction)
 
-    case openCommandPalette
-    case openCommandPaletteMode(IPCCommandPaletteMode)
-    case paletteShortcut(PaletteShortcut)
     case overviewShortcut(OverviewShortcut)
-    case windowSwitcher(direction: IPCWindowSwitcherDirection, scope: WindowSwitcherScope?)
 
     case raiseAllFloatingWindows
     case toggleFloatingFocus
     case rescueOffscreenWindows
     case windowState(IPCWindowStateCommand)
 
-    case openMenuAnywhere
-    case openSettings
-    case openCommunity
-    case openWelcome
     case windowMark(WindowMarkHotkeyAction)
-    case renameWorkspace
 
     case presentation(IPCPresentationCommand)
-    case media(IPCMediaCommand)
     case keyboardMode(IPCKeyboardModeCommand)
-    case shellToggle(String)
-    case shellAppOpen(String)
-    case shellAppNewWindow(String)
-    case openApp(String)
     case focusNavigation(FocusNavigationAction)
     case windowMovement(WindowMovementAction)
     case column(ColumnAction)
@@ -81,15 +67,10 @@ enum HotkeyCommand: Equatable, Hashable {
     case sizing(SizingAction)
     case dwindle(DwindleAction)
     case scratchpad(ScratchpadAction)
-    case configFunction(Int)
-    case namedKeyMode(Int)
-    case runProgram([String])
-    case showNotice(String)
 
     var isPresentationLocal: Bool {
         switch self {
-        case .paletteShortcut,
-             .overviewShortcut: true
+        case .overviewShortcut: true
         default: false
         }
     }
@@ -100,10 +81,6 @@ enum HotkeyCommand: Equatable, Hashable {
 
     var layoutCompatibility: LayoutCompatibility {
         switch self {
-        case .configFunction,
-             .namedKeyMode,
-             .runProgram,
-             .showNotice: .shared
         case let .sizing(action): action.compatibility
         case let .workspace(action): action.compatibility
         default: ActionCatalog.layoutCompatibility(for: self) ?? .shared

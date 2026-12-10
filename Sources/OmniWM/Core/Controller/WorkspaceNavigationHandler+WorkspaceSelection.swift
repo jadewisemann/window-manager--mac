@@ -87,21 +87,20 @@ extension WorkspaceNavigationHandler {
             ? controller.activeWorkspace()
             : controller.workspaceManager.activeWorkspaceOrFirst(on: currentMonitorId))
         guard let currentWorkspace = resolvedWorkspace else { return nil }
-        let skipEmpty = skipsEmptyWorkspaces(on: currentMonitorId)
 
         let targetWorkspace: WorkspaceDescriptor? = if isNext {
             controller.workspaceManager.nextWorkspaceInOrder(
                 on: currentMonitorId,
                 from: currentWorkspace.id,
                 wrapAround: wrapAround,
-                skipEmpty: skipEmpty
+                skipEmpty: false
             )
         } else {
             controller.workspaceManager.previousWorkspaceInOrder(
                 on: currentMonitorId,
                 from: currentWorkspace.id,
                 wrapAround: wrapAround,
-                skipEmpty: skipEmpty
+                skipEmpty: false
             )
         }
 
@@ -135,17 +134,16 @@ extension WorkspaceNavigationHandler {
         guard let controller else { return nil }
         let manager = controller.workspaceManager
         let edgeBehavior = controller.settings.gestures.workspaceSwipeEdgeBehavior
-        let skipEmpty = skipsEmptyWorkspaces(on: monitorId)
         let wrapAround = edgeBehavior == .cycle
         let adjacent = isNext
             ? manager.nextWorkspaceInOrder(
                 on: monitorId,
                 from: workspaceId,
                 wrapAround: wrapAround,
-                skipEmpty: skipEmpty
+                skipEmpty: false
             )
             : manager.previousWorkspaceInOrder(
-                on: monitorId, from: workspaceId, wrapAround: wrapAround, skipEmpty: skipEmpty
+                on: monitorId, from: workspaceId, wrapAround: wrapAround, skipEmpty: false
             )
         guard adjacent == nil, edgeBehavior == .onePast, isNext, manager.isOccupied(workspaceId) else {
             return adjacent
@@ -157,13 +155,6 @@ extension WorkspaceNavigationHandler {
             return empty
         }
         return createIfNeeded ? createOverviewWorkspace(on: monitorId) : nil
-    }
-
-    func skipsEmptyWorkspaces(on monitorId: Monitor.ID) -> Bool {
-        guard let controller, let monitor = controller.workspaceManager.monitor(byId: monitorId) else {
-            return false
-        }
-        return controller.settings.workspaceBar.resolved(for: monitor).hideEmptyWorkspaces
     }
 
     func workspaceSlot(_ slot: Int, on originatingMonitor: Monitor.ID? = nil) -> WorkspaceDescriptor? {

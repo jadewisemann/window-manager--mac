@@ -15,38 +15,23 @@ extension SettingsStore {
             defaultLayoutType: workspaces.defaultLayoutType,
             borders: borders.export(),
             overview: overview.export(),
-            windowSwitcher: windowSwitcher.export(),
             keyboardModes: keyboardModes.export(),
             hotkeyBindings: hotkeyBindings,
             systemHyperTrigger: systemHyperTrigger,
             hyperKeyModifiers: hyperKeyModifiers,
-            workspaceBar: workspaceBar.export(),
-            island: island.export(),
             scratchpads: SettingsExport.Scratchpads(labels: scratchpadLabels),
-            monitorBarSettings: workspaceBar.monitorOverrides,
             appRules: appRules,
             monitorOrientationSettings: monitors.orientationOverrides,
             monitorNiriSettings: niri.monitorOverrides,
             dwindle: dwindle.export(),
             monitorDwindleSettings: dwindle.monitorOverrides,
             monitorGapSettings: gaps.monitorOverrides.filter(\.hasOverrides),
-            preventSleepEnabled: preventSleepEnabled,
-            updateChecksEnabled: updateChecksEnabled,
             ipcEnabled: ipcEnabled,
             gestures: gestures.export(),
             statusBar: statusBar.export(),
-            statusMenu: statusMenu.export(),
-            hiddenBar: hiddenBar.export(),
             animationsEnabled: animationsEnabled,
             animationSpeed: animationSpeed,
-            slideWorkspaceSwitches: slideWorkspaceSwitches,
-            pausePalettePasteDuringSecureInput: pausePalettePasteDuringSecureInput,
-            showSecureInputExplanation: showSecureInputExplanation,
-            launcher: launcher,
-            commandPalette: commandPalette.export(),
-            clipboard: clipboard.export(),
-            appTheming: appTheming.export(),
-            shellPermissions: shellPermissions.export()
+            slideWorkspaceSwitches: slideWorkspaceSwitches
         )
         workspaces.exportBehavior(into: &export)
         exportAppearance(into: &export)
@@ -59,25 +44,14 @@ extension SettingsStore {
     }
 
     func applyServiceSettings(_ export: SettingsExport) {
-        preventSleepEnabled = export.preventSleepEnabled
-        updateChecksEnabled = export.updateChecksEnabled
         ipcEnabled = export.ipcEnabled
         gestures.apply(export.gestures)
         statusBar.apply(export.statusBar)
-        statusMenu.apply(export.statusMenu)
-        hiddenBar.apply(export.hiddenBar)
         animationsEnabled = export.animationsEnabled
         animationSpeed = export.animationSpeed
         slideWorkspaceSwitches = export.slideWorkspaceSwitches
-        pausePalettePasteDuringSecureInput = export.pausePalettePasteDuringSecureInput
-        showSecureInputExplanation = export.showSecureInputExplanation
-        clipboard.apply(export.clipboard)
-        launcher = export.launcher
-        commandPalette.apply(export.commandPalette)
 
         tabRailAppIcons = export.tabRailAppIcons
         tabRailMode = export.tabRailMode
-        shellPermissions.apply(export.shellPermissions)
-        appTheming.apply(export.appTheming)
     }
 }

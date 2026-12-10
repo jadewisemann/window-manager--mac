@@ -18,10 +18,14 @@ struct SettingsLuauDecoder: Decoder, SingleValueDecodingContainer {
     }
 
     func container<Key: CodingKey>(keyedBy _: Key.Type) throws -> KeyedDecodingContainer<Key> {
-        guard case let .record(fields) = value else { throw mismatch(
+        guard case var .record(fields) = value else { throw mismatch(
             [String: SettingsLuauValue].self,
             expected: "a table"
         ) }
+        if codingPath.count < 2 {
+            let parent = codingPath.map(\.stringValue)
+            fields = fields.filter { !SettingsRetiredKeys.contains(parent + [$0.key]) }
+        }
         if let reportUnknown {
             for key in fields.keys.sorted() where Key(stringValue: key) == nil {
                 reportUnknown(codingPath + [DynamicCodingKey(key)])

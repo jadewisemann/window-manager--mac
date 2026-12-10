@@ -286,9 +286,6 @@ extension NiriLayoutHandler {
             if engine.hasAnyWindowAnimationsRunning(in: workspaceId) {
                 controller.layoutRefreshController.startScrollAnimation(for: workspaceId)
             }
-            if case .focused = target {
-                showColumnModeToast(engine: engine, workspaceId: workspaceId, state: state, motion: context.motion)
-            }
             toggled = true
         }
         return toggled

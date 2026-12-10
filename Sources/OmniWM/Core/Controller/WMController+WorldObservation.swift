@@ -10,15 +10,9 @@ extension WMController {
         pruneEdgePictures()
         intentLedger.cancelConfirmedWorkerRaise(unlessFocused: workspaceManager.nativeManagedFocusToken)
         axEventHandler.recheckVisibilityAfterFocusLoss()
-        if let source = columnModeToast.source,
-           workspaceManager.visibleWorkspaceId(on: source.monitorId) != source.workspaceId
-        {
-            columnModeToast.hide()
-        }
         switch surfaceScope {
         case .full:
             surfaceReconciler.noteWorldChanged()
-            windowSwitcherControllerStorage?.refreshWindows()
         case .border,
              .layoutEdge:
             surfaceReconciler.noteBorderChanged()
@@ -30,9 +24,6 @@ extension WMController {
         if selectionChanged {
             mouseEventHandler.cancelModifierMouseResize(settles: false)
             deferredNativeFullscreenFocus = nil
-        }
-        if statusBarRefreshIsEnabled {
-            refreshStatusBar()
         }
         if let ipcApplicationBridge {
             Task {

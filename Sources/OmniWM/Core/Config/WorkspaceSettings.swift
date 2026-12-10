@@ -8,20 +8,17 @@ import OmniWMIPC
 @MainActor @Observable
 final class WorkspaceSettings {
     private nonisolated static let defaults = SettingsExport.defaults()
-    @ObservationIgnored var scriptFullscreenObserver: ConfigScriptEventObservers?
     @ObservationIgnored var onChange: ((_ configuredNamesChanged: Bool) -> Void)?
     @ObservationIgnored var onFocusBorderFadeDisabled: (() -> Void)?
 
     var configurations = WorkspaceSettings.defaults.workspaceConfigurations {
         didSet {
-            scriptFullscreenObserver?.workspaceLayoutsChanged(previous: oldValue, defaultLayout: defaultLayoutType)
             onChange?(Self.configuredNamesChanged(from: oldValue, to: _configurations))
         }
     }
 
     var defaultLayoutType = WorkspaceSettings.defaults.defaultLayoutType {
         didSet {
-            scriptFullscreenObserver?.workspaceLayoutsChanged(previous: configurations, defaultLayout: oldValue)
             onChange?(false)
         }
     }

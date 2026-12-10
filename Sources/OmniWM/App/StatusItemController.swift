@@ -8,6 +8,7 @@ import AppKit
 final class StatusItemController: NSObject, NSMenuDelegate {
     private let settings: SettingsStore
     private var statusItem: NSStatusItem?
+    private var modeLabel: String?
 
     init(settings: SettingsStore) {
         self.settings = settings
@@ -30,13 +31,31 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     private func install() {
         guard statusItem == nil else { return }
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = OmniWMBrandMark.statusItemImage(pointSize: NSStatusBar.system.thickness)
+        item.button?.imagePosition = .imageLeading
         item.button?.toolTip = "OmniWM"
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
         statusItem = item
+        applyModeLabel()
+    }
+
+    /// Names the active keyboard mode next to the icon, so prefix and paused modes stay visible.
+    func showKeyboardMode(_ kind: KeyboardModeKind, name: String?) {
+        modeLabel = switch kind {
+        case .normal: nil
+        case .paused: "Paused"
+        case .prefix: "Prefix"
+        case .window: "Window"
+        case .named: name ?? "Mode"
+        }
+        applyModeLabel()
+    }
+
+    private func applyModeLabel() {
+        statusItem?.button?.title = modeLabel.map { " " + $0 } ?? ""
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {

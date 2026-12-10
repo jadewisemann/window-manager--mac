@@ -18,33 +18,10 @@ extension WMController {
             keyboardModeKind = kind
             surfaceReconciler.noteBordersAndBarsChanged()
         }
-        refreshStatusBar()
         refreshKeyboardModeIndicator()
-        if scriptModeObserver != nil {
-            ConfigScriptEventObservers.modeChanged(kind, controller: self)
-        }
-    }
-
-    var keyboardModeName: String? {
-        hotkeys.activeNamedKeyMode?.name
     }
 
     func refreshKeyboardModeIndicator() {
-        guard keyboardModeKind != .normal else {
-            keyboardModeIndicator.hide()
-            return
-        }
-        let named = hotkeys.activeNamedKeyMode
-        let entries = keyboardModeKind == .paused ? [] : named?.entries ?? hotkeys.keyboardModeTable.entries
-        let guide = entries.map {
-            KeyboardModeGuideEntry(key: $0.binding.displayString, title: $0.command.displayName)
-        }
-        keyboardModeIndicator.show(
-            kind: keyboardModeKind,
-            name: named?.name,
-            guide: guide,
-            monitors: workspaceManager.monitors,
-            interactionMonitorId: monitorForInteraction()?.id
-        )
+        statusItemController?.showKeyboardMode(keyboardModeKind, name: hotkeys.activeNamedKeyMode?.name)
     }
 }

@@ -160,14 +160,3 @@ struct ConfigPlacementPolicies: ~Copyable {
         return Decision(workspace: policies[index].workspace, niri: policies[index].niri)
     }
 }
-
-extension ConfigScriptStage {
-    static var placementCallback: omni_config_placement_callback {
-        { context, policy in
-            guard let context, let policy else { return false }
-            let stage = context.assumingMemoryBound(to: ConfigScriptStage.self)
-            stage.pointee.placements.append(ConfigPlacementPolicy(policy.pointee))
-            return true
-        }
-    }
-}

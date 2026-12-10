@@ -2,35 +2,24 @@
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
 extension HotkeyCenter {
-    func setPaletteShortcutChords(_ chords: [KeyBinding]) {
-        guard paletteShortcutChords != chords else { return }
-        paletteShortcutChords = chords
-        updatePresentationShortcutYield()
-    }
-
     func setOverviewShortcutChords(_ chords: [KeyBinding]) {
         guard overviewShortcutChords != chords else { return }
         overviewShortcutChords = chords
         updatePresentationShortcutYield()
     }
 
+    /// Overview shortcuts take their chords back from command hotkeys while Overview is open.
     private func updatePresentationShortcutYield() {
-        let chords = if overviewShortcutChords.isEmpty {
-            paletteShortcutChords
-        } else if paletteShortcutChords.isEmpty {
-            overviewShortcutChords
-        } else {
-            paletteShortcutChords + overviewShortcutChords
-        }
+        let chords = overviewShortcutChords
         guard presentationShortcutChords != chords else { return }
         applyShortcutYieldChange(from: presentationShortcutChords, to: chords, keeping: ruleShortcutChords)
         presentationShortcutChords = chords
     }
 
     func setRuleShortcutChords(_ chords: borrowing [KeyBinding]) {
-        func apply(_ previous: inout [KeyBinding], _ palette: inout [KeyBinding]) {
+        func apply(_ previous: inout [KeyBinding], _ presentation: inout [KeyBinding]) {
             guard !Self.sameChords(previous, chords) else { return }
-            applyShortcutYieldChange(from: previous, to: chords, keeping: palette)
+            applyShortcutYieldChange(from: previous, to: chords, keeping: presentation)
             previous.removeAll(keepingCapacity: true)
             let next = chords.span
             for index in next.indices { previous.append(next[index]) }
@@ -40,10 +29,6 @@ extension HotkeyCenter {
 
     func reserveRuleShortcutChords(_ count: Int) {
         ruleShortcutChords.reserveCapacity(count)
-    }
-
-    func yieldsToPalette(_ binding: KeyBinding) -> Bool {
-        Self.yields(binding, to: paletteShortcutChords)
     }
 
     func yieldsCommandShortcut(_ binding: KeyBinding) -> Bool {

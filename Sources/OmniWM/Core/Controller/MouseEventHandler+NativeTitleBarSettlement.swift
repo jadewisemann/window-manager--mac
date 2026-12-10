@@ -161,9 +161,6 @@ extension MouseEventHandler {
             state.nativeTitleBarDrag = drag
             return true
         }
-        if drag.pointerWasDragged, state.scriptGeometryPress != nil, let controller {
-            observeReleasedTiledScriptGeometry(entry.token, frame: observedFrame, controller: controller)
-        }
         if settledDisplay { return true }
         if adoptLateNativeResizeIfNeeded(drag, entry: entry, observedFrame: observedFrame) {
             return true
@@ -257,7 +254,7 @@ extension MouseEventHandler {
     }
 
     func fastNativeWindowFrame(for entry: WindowState) -> CGRect? {
-        guard let axRef = entry.axRef else { return controller?.shellAppWindowManager.frame(for: entry.token) }
+        guard let axRef = entry.axRef else { return nil }
         return nativeWindowFrameProvider(axRef)
     }
 

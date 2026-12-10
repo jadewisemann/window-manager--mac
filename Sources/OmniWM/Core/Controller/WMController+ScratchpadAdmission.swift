@@ -184,9 +184,6 @@ extension WMController {
         if let axRef = entry.axRef {
             axManager.forceApplyNextFrame(for: entry.windowId)
             axManager.applyFramesParallel([.init(pid: entry.pid, window: axRef, frame: frame)])
-        } else {
-            shellAppWindowManager.setFrame(frame, for: token)
-            shellAppWindowManager.setHidden(false, for: token)
         }
     }
 

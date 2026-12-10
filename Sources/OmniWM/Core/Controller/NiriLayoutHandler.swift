@@ -52,7 +52,6 @@ enum StructuralMutationOutcome: Equatable {
     var layoutStepClock: @MainActor () -> TimeInterval = { CACurrentMediaTime() }
     var overflowReports: [WindowToken: TimeInterval] = [:]
     var isOverflowCheckScheduled = false
-    var unshownOverflowMessage: UnshownOverflowMessage?
     var preservedOverviewViewports: Set<WorkspaceDescriptor.ID> = []
 
     struct NiriLayoutPass {

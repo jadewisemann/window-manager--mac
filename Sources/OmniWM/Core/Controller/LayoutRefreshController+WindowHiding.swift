@@ -160,15 +160,7 @@ extension LayoutRefreshController {
         observedFrame: CGRect? = nil
     ) -> Bool {
         guard let controller else { return false }
-        if entry.target.hostedMetadata != nil {
-            return hideHostedWindow(
-                entry,
-                monitor: monitor,
-                side: side,
-                reason: reason,
-                preserveWorkspaceInactive: true
-            )
-        }
+        if entry.target.hostedMetadata != nil { return false }
         let frameEntry = (pid: entry.pid, windowId: entry.windowId)
         switch resolveHideOperation(
             for: entry,
@@ -381,28 +373,7 @@ extension LayoutRefreshController {
     private func routeHostedHide(
         _ target: HideTarget, reason: HideReason, preserveInactive: Bool
     ) -> Bool {
-        guard target.entry.target.hostedMetadata != nil else { return false }
-        _ = hideHostedWindow(
-            target.entry,
-            monitor: target.monitor,
-            side: target.side,
-            reason: reason,
-            preserveWorkspaceInactive: preserveInactive
-        )
-        return true
-    }
-
-    private func hideHostedWindow(
-        _ entry: WindowState, monitor: Monitor, side: HideSide, reason: HideReason,
-        preserveWorkspaceInactive: Bool
-    ) -> Bool {
-        guard let controller, let frame = controller.shellAppWindowManager.frame(for: entry.token) else { return false }
-        let state = updatedHiddenState(
-            for: entry, frame: frame, monitor: monitor,
-            policy: .init(side: side, reason: reason, preserveWorkspaceInactive: preserveWorkspaceInactive)
-        )
-        controller.workspaceManager.setHiddenState(state, for: entry.token)
-        return controller.shellAppWindowManager.setHidden(true, for: entry.token)
+        target.entry.target.hostedMetadata != nil
     }
 
     func liveFrameHideOrigin(

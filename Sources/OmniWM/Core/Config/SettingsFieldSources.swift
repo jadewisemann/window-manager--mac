@@ -42,10 +42,6 @@ extension SettingsLuauDocument {
                         id = string
                     } else if parent == ["appRules"], export.appRules.indices.contains(index) {
                         id = export.appRules[index].id.uuidString
-                    } else if parent == ["launcher", "entries"], export.launcher.entries.indices.contains(index) {
-                        id = export.launcher.entries[index].id.uuidString
-                    } else if parent == ["appTheming", "custom"], export.appTheming.custom.indices.contains(index) {
-                        id = export.appTheming.custom[index].id
                     } else {
                         continue
                     }
@@ -61,15 +57,6 @@ extension SettingsLuauDocument {
     }
 
     static func rowKey(_ id: String, in path: [String]) -> String {
-        if path == ["workspaceBar", "excludedBundleIDs"] {
-            return id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        }
-        if path == ["hiddenBar", "hiddenBundleIDs"] || path.first == "statusMenu" {
-            return id.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        if path.starts(with: ["shellPermissions", "widgets"]), path.last == "allowed" || path.last == "denied" {
-            return ShellHTTPPolicy.canonicalHost(id)
-        }
         return UUID(uuidString: id)?.uuidString ?? id
     }
 
@@ -79,8 +66,7 @@ extension SettingsLuauDocument {
         {
             return Array(path.prefix(2)) + [String(slot)]
         }
-        guard path.count == 3, path.starts(with: ["workspaceBar", "iconOverrides"]) else { return path }
-        return Array(path.prefix(2)) + [path[2].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()]
+        return path
     }
 }
 
