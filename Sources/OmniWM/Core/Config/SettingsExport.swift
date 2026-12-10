@@ -64,7 +64,6 @@ struct SettingsExport: Equatable {
 
     var clipboard: Clipboard
 
-    var quakeTerminal: QuakeTerminal
     var appTheming = AppTheming()
 
     var tabRailAppIcons = false
@@ -163,22 +162,6 @@ struct SettingsExport: Equatable {
         var normal: SettingsColor
         var hovered: SettingsColor
         var selected: SettingsColor
-    }
-
-    struct QuakeTerminal: Codable, Equatable {
-        var enabled: Bool
-        var position: QuakeTerminalPosition
-        var widthPercent: Double
-        var heightPercent: Double
-        var animationDuration: Double
-        var autoHide: Bool
-        var opacity: Double?
-        var backgroundEffect: QuakeTerminalBackgroundEffect
-        var backgroundBlurRadius: Int?
-        var monitorMode: QuakeTerminalMonitorMode?
-        var provider: QuakeTerminalProvider?
-        var kitty: KittyQuakeSettings?
-        var foot: FootQuakeSettings?
     }
 
     struct Borders: Codable, Equatable {

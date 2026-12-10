@@ -47,7 +47,6 @@ extension SettingsExport {
             animationsEnabled: true,
             animationSpeed: 1,
             clipboard: Clipboard.defaults(),
-            quakeTerminal: QuakeTerminal.defaults(),
             tabRailAppIcons: false,
             tabRailMode: .reserved
         )
@@ -166,26 +165,6 @@ extension SettingsExport.Overview {
             matchFocusBorder: true,
             invertScrollDirection: false,
             mouseScrollSpeed: 1.0
-        )
-    }
-}
-
-extension SettingsExport.QuakeTerminal {
-    static func defaults() -> Self {
-        Self(
-            enabled: true,
-            position: .center,
-            widthPercent: 50.0,
-            heightPercent: 50.0,
-            animationDuration: 0.2,
-            autoHide: false,
-            opacity: 1.0,
-            backgroundEffect: .standardBlur,
-            backgroundBlurRadius: QuakeTerminalAppearancePolicy.disabledBackgroundBlurRadius,
-            monitorMode: .focusedWindow,
-            provider: .ghostty,
-            kitty: nil,
-            foot: nil
         )
     }
 }

@@ -26,7 +26,6 @@ final class SettingsStore {
     private let autosaveEnabled: Bool
     private(set) var isApplyingExport = false
     @ObservationIgnored private var restoringFormulaDraft = false
-    private var isApplyingRuntimeState = false
     @ObservationIgnored private var lastEffectiveTrackpadAvailability: Bool?
     @ObservationIgnored private(set) var layoutConfigurationRevision: UInt64 = 0
 
@@ -168,33 +167,6 @@ final class SettingsStore {
 
     let clipboard = ClipboardSettings()
 
-    let quakeTerminal = QuakeTerminalSettings()
-
-    var quakeTerminalUseCustomFrame = RuntimeStateStore.defaultQuakeTerminalUseCustomFrame {
-        didSet {
-            if !quakeTerminalUseCustomFrame, quakeTerminalCustomFrameStorage != nil {
-                quakeTerminalCustomFrameStorage = nil
-            }
-            syncQuakeTerminalCustomFrameToRuntimeState()
-        }
-    }
-
-    private var quakeTerminalCustomFrameStorage: NSRect? {
-        didSet { syncQuakeTerminalCustomFrameToRuntimeState() }
-    }
-
-    var quakeTerminalCustomFrame: NSRect? {
-        get { quakeTerminalCustomFrameStorage }
-        set {
-            if let frame = QuakeTerminalGeometryPolicy.normalizedCustomFrame(newValue) {
-                quakeTerminalCustomFrameStorage = frame
-            } else {
-                quakeTerminalCustomFrameStorage = nil
-                quakeTerminalUseCustomFrame = false
-            }
-        }
-    }
-
     var tabRailAppIcons = SettingsStore.defaultExport.tabRailAppIcons {
         didSet { scheduleSave() }
     }
@@ -222,13 +194,6 @@ final class SettingsStore {
         self.autosaveEnabled = autosaveEnabled
         commandPaletteLastMode = runtimeState.commandPaletteLastMode
         monitorSetupStatus = runtimeState.monitorSetupStatus
-        isApplyingRuntimeState = true
-        quakeTerminalCustomFrameStorage = QuakeTerminalGeometryPolicy.normalizedCustomFrame(
-            runtimeState.quakeTerminalCustomFrame
-        )
-        quakeTerminalUseCustomFrame = runtimeState.quakeTerminalUseCustomFrame && quakeTerminalCustomFrameStorage != nil
-        isApplyingRuntimeState = false
-        syncQuakeTerminalCustomFrameToRuntimeState()
 
         focus.onChange = { [weak self] in self?.scheduleSave() }
         pointer.onChange = { [weak self] in self?.pointerSettingsDidChange() }
@@ -317,17 +282,6 @@ final class SettingsStore {
             persistence.save(toExport())
         }
         runtimeState.flushNow()
-    }
-
-    private func syncQuakeTerminalCustomFrameToRuntimeState() {
-        guard !isApplyingRuntimeState else { return }
-        if let quakeTerminalCustomFrameStorage, quakeTerminalUseCustomFrame {
-            runtimeState.quakeTerminalCustomFrame = quakeTerminalCustomFrameStorage
-            runtimeState.quakeTerminalUseCustomFrame = true
-        } else {
-            runtimeState.quakeTerminalUseCustomFrame = false
-            runtimeState.quakeTerminalCustomFrame = nil
-        }
     }
 
     private func handleExternalReload(_ outcome: SettingsFileLoadOutcome) {

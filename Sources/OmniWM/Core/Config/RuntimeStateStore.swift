@@ -5,31 +5,6 @@ import CoreGraphics
 import Darwin
 import Foundation
 
-struct RuntimeQuakeTerminalFrame: Codable, Equatable, Sendable {
-    var x: Double
-    var y: Double
-    var width: Double
-    var height: Double
-
-    init(x: Double, y: Double, width: Double, height: Double) {
-        self.x = x
-        self.y = y
-        self.width = width
-        self.height = height
-    }
-
-    init(frame: CGRect) {
-        x = frame.origin.x
-        y = frame.origin.y
-        width = frame.size.width
-        height = frame.size.height
-    }
-
-    var frame: CGRect {
-        CGRect(x: x, y: y, width: width, height: height)
-    }
-}
-
 enum MonitorSetupStatus: String, Codable, Equatable, Sendable {
     case notPresented
     case dismissed
@@ -64,8 +39,6 @@ struct RuntimeState: Codable, Equatable, Sendable {
     var launcherShortcuts: [String: LauncherShortcut]?
     var launcherHiddenSuggestions: [String]?
     var unifiedSearchPickHistory: UnifiedSearchPickHistory?
-    var quakeTerminalUseCustomFrame: Bool?
-    var quakeTerminalCustomFrame: RuntimeQuakeTerminalFrame?
     var welcomePresented: Bool?
     var screenRecordingPromptDeclined: Bool?
     var monitorSetupStatus: MonitorSetupStatus?
@@ -79,7 +52,6 @@ final class RuntimeStateStore {
     nonisolated static let defaultDirectoryURL = OmniWMStoragePaths.live.stateDirectory
     nonisolated static let fileName = "runtime-state.json"
     nonisolated static let defaultCommandPaletteLastMode = CommandPaletteMode.windows
-    nonisolated static let defaultQuakeTerminalUseCustomFrame = false
     nonisolated static let defaultMonitorSetupStatus = MonitorSetupStatus.notPresented
     let directoryURL: URL
     let fileURL: URL
@@ -276,31 +248,6 @@ final class RuntimeStateStore {
             let values = newValue.sorted()
             guard state.launcherHiddenSuggestions != values else { return }
             state.launcherHiddenSuggestions = values
-            scheduleSave()
-        }
-    }
-
-    var quakeTerminalUseCustomFrame: Bool {
-        get { state.quakeTerminalUseCustomFrame ?? Self.defaultQuakeTerminalUseCustomFrame }
-        set {
-            guard quakeTerminalUseCustomFrame != newValue else { return }
-            state.quakeTerminalUseCustomFrame = newValue
-            if !newValue {
-                state.quakeTerminalCustomFrame = nil
-            }
-            scheduleSave()
-        }
-    }
-
-    var quakeTerminalCustomFrame: CGRect? {
-        get { state.quakeTerminalCustomFrame?.frame }
-        set {
-            let frame = newValue.map(RuntimeQuakeTerminalFrame.init(frame:))
-            guard state.quakeTerminalCustomFrame != frame else { return }
-            state.quakeTerminalCustomFrame = frame
-            if frame == nil {
-                state.quakeTerminalUseCustomFrame = false
-            }
             scheduleSave()
         }
     }

@@ -44,7 +44,6 @@ extension ActionCatalog {
             renameWorkspaceActionSpec,
             IPCPresentationCommand.workspaceBar.actionSpec(),
             IPCPresentationCommand.hiddenBar.actionSpec(),
-            IPCPresentationCommand.quakeTerminal.actionSpec(),
             action(
                 id: "toggleWorkspaceLayout",
                 command: .workspace(.toggleLayout),

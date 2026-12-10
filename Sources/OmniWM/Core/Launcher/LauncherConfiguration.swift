@@ -56,7 +56,7 @@ enum LauncherTerminal: String, Codable, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .defaultTerminal: "Default Terminal"
-        case .builtIn: "Built-in Quake Terminal"
+        case .builtIn: "Built-in Terminal"
         case .terminal: "Terminal"
         case .ghostty: "Ghostty"
         case .iterm: "iTerm2"

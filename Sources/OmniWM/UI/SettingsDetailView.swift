@@ -76,8 +76,6 @@ struct SettingsDetailView: View {
             CommandPaletteSettingsTab(settings: settings)
         case .launcher:
             LauncherSettingsPage(settings: settings, controller: controller, navigation: navigation)
-        case .quakeTerminal:
-            QuakeTerminalSettingsTab(settings: settings, controller: controller)
         case .diagnostics:
             DiagnosticsSettingsTab(controller: controller)
         case .advanced:

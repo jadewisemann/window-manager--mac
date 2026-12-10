@@ -173,15 +173,7 @@ final class LauncherExecution {
         _ terminal: LauncherTerminal, request: LauncherLaunchRequest, controller: WMController
     ) async throws {
         if terminal == .builtIn {
-            guard controller.appliedQuakeTerminalSelection == .ghostty else {
-                throw LauncherFailure(
-                    "Enable the built-in Ghostty Quake Terminal, or choose an external terminal."
-                )
-            }
-            guard controller.quakeTerminalController.launch(request) else {
-                throw LauncherFailure("The built-in terminal could not create a command tab.")
-            }
-            return
+            throw LauncherFailure("The built-in terminal was removed. Choose an external terminal.")
         }
         _ = try await LauncherExternalTerminal.launch(terminal, request: request)
     }

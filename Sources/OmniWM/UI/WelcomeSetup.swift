@@ -68,7 +68,7 @@ struct WelcomePreset {
         }
     }
 
-    private static let tourShortcuts: Set<String> = ["openCommandPalette", "openMenuAnywhere", "toggleQuakeTerminal"]
+    private static let tourShortcuts: Set<String> = ["openCommandPalette", "openMenuAnywhere"]
     static let tilingShortcuts = [
         "focus.left": kVK_ANSI_H,
         "focus.down": kVK_ANSI_J,

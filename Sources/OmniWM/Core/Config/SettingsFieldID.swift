@@ -5,7 +5,7 @@ enum SettingsFieldID: String, CaseIterable {
     case appRules, appTheming, appearance, borders, clipboard, commandPalette, dwindle, focus, gaps, general, gestures
     case hiddenBar, hotkeys, island, keyboardModes, launcher, monitorBarOverrides, monitorDwindleOverrides
     case monitorGapOverrides, monitorNiriOverrides, monitorOrientationOverrides, monitors, mouseWarp, niri, overview
-    case quakeTerminal, routing, scratchpads, shellPermissions, statusBar, statusMenu, windowSwitcher, workspaceBar
+    case routing, scratchpads, shellPermissions, statusBar, statusMenu, windowSwitcher, workspaceBar
     case workspaces
     case appThemingCustom = "appTheming.custom"
     case appThemingGhostty = "appTheming.ghostty"
@@ -158,32 +158,6 @@ enum SettingsFieldID: String, CaseIterable {
     case overviewWindowBordersNormal = "overview.windowBorders.normal"
     case overviewWindowBordersSelected = "overview.windowBorders.selected"
     case overviewZoom = "overview.zoom"
-    case quakeTerminalAnimationDuration = "quakeTerminal.animationDuration"
-    case quakeTerminalAutoHide = "quakeTerminal.autoHide"
-    case quakeTerminalBackgroundBlurRadius = "quakeTerminal.backgroundBlurRadius"
-    case quakeTerminalBackgroundEffect = "quakeTerminal.backgroundEffect"
-    case quakeTerminalEnabled = "quakeTerminal.enabled"
-    case quakeTerminalFoot = "quakeTerminal.foot"
-    case quakeTerminalFootAutoHide = "quakeTerminal.foot.autoHide"
-    case quakeTerminalFootDim = "quakeTerminal.foot.dim"
-    case quakeTerminalFootOpacity = "quakeTerminal.foot.opacity"
-    case quakeTerminalFootPlacement = "quakeTerminal.foot.placement"
-    case quakeTerminalFootPlacementHeightPercent = "quakeTerminal.foot.placement.heightPercent"
-    case quakeTerminalFootPlacementPosition = "quakeTerminal.foot.placement.position"
-    case quakeTerminalFootPlacementWidthPercent = "quakeTerminal.foot.placement.widthPercent"
-    case quakeTerminalHeightPercent = "quakeTerminal.heightPercent"
-    case quakeTerminalKitty = "quakeTerminal.kitty"
-    case quakeTerminalKittyAutoHide = "quakeTerminal.kitty.autoHide"
-    case quakeTerminalKittyOpacity = "quakeTerminal.kitty.opacity"
-    case quakeTerminalKittyPlacement = "quakeTerminal.kitty.placement"
-    case quakeTerminalKittyPlacementHeightPercent = "quakeTerminal.kitty.placement.heightPercent"
-    case quakeTerminalKittyPlacementPosition = "quakeTerminal.kitty.placement.position"
-    case quakeTerminalKittyPlacementWidthPercent = "quakeTerminal.kitty.placement.widthPercent"
-    case quakeTerminalMonitorMode = "quakeTerminal.monitorMode"
-    case quakeTerminalOpacity = "quakeTerminal.opacity"
-    case quakeTerminalPosition = "quakeTerminal.position"
-    case quakeTerminalProvider = "quakeTerminal.provider"
-    case quakeTerminalWidthPercent = "quakeTerminal.widthPercent"
     case routingArrangements = "routing.arrangements"
     case routingMode = "routing.mode"
     case scratchpadsLabels = "scratchpads.labels"

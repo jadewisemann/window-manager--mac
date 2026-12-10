@@ -29,7 +29,6 @@ struct WelcomeFeatureContent: Equatable {
 enum WelcomeFeature: CaseIterable, Identifiable {
     case barMenus
     case commandPalette
-    case quakeTerminal
     case widgetPermissions
 
     var id: Self {
@@ -40,7 +39,6 @@ enum WelcomeFeature: CaseIterable, Identifiable {
         switch self {
         case .barMenus: "Bar Menus"
         case .commandPalette: "Command Palette"
-        case .quakeTerminal: "Quake Terminal"
         case .widgetPermissions: "Widget Permissions"
         }
     }
@@ -49,7 +47,6 @@ enum WelcomeFeature: CaseIterable, Identifiable {
         switch self {
         case .barMenus: "menubar.rectangle"
         case .commandPalette: "magnifyingglass"
-        case .quakeTerminal: "terminal"
         case .widgetPermissions: "network.badge.shield.half.filled"
         }
     }
@@ -58,7 +55,6 @@ enum WelcomeFeature: CaseIterable, Identifiable {
         switch self {
         case .barMenus: "Read Guide"
         case .commandPalette: "Keyboard Shortcuts…"
-        case .quakeTerminal: "Quake Terminal Settings…"
         case .widgetPermissions: "Network & Permissions…"
         }
     }
@@ -67,7 +63,6 @@ enum WelcomeFeature: CaseIterable, Identifiable {
         switch self {
         case .barMenus: nil
         case .commandPalette: .hotkeys
-        case .quakeTerminal: .quakeTerminal
         case .widgetPermissions: .network
         }
     }
@@ -76,7 +71,6 @@ enum WelcomeFeature: CaseIterable, Identifiable {
         let path = switch self {
         case .barMenus: "features/command-palette/#menu-anywhere"
         case .commandPalette: "features/command-palette/"
-        case .quakeTerminal: "features/quake-terminal/"
         case .widgetPermissions: "omnishell/configuration/development/#permissions"
         }
         return URL(string: "https://omniwm.app/\(path)")
@@ -86,12 +80,11 @@ enum WelcomeFeature: CaseIterable, Identifiable {
         switch self {
         case .barMenus: .openMenuAnywhere
         case .commandPalette: .openCommandPalette
-        case .quakeTerminal: .presentation(.quakeTerminal)
         case .widgetPermissions: nil
         }
     }
 
-    func content(bindings: [HotkeyBinding], quakeEnabled: Bool, barEnabled: Bool = true) -> WelcomeFeatureContent {
+    func content(bindings: [HotkeyBinding], barEnabled: Bool = true) -> WelcomeFeatureContent {
         let trigger = command.map { command in
             bindings.first { $0.command == command && !$0.binding.isUnassigned }?.binding ?? .unassigned
         }
@@ -115,11 +108,6 @@ enum WelcomeFeature: CaseIterable, Identifiable {
             sentences(
                 "Search windows, apps, files, the clipboard, app menus and OmniWM commands.",
                 tryIt
-            )
-        case .quakeTerminal:
-            sentences(
-                "A terminal that drops down over any app, on any Space. Choose Ghostty, Kitty or foot.",
-                quakeEnabled ? tryIt : "Turn it on in Quake Terminal Settings."
             )
         case .widgetPermissions:
             "Widgets ask the first time they contact a server, and programs ask before they run. Weather and Lyrics have their own switches."
@@ -355,7 +343,6 @@ struct WelcomeView: View {
 
     @ViewBuilder private var tour: some View {
         let bindings = tourBindings()
-        let quakeEnabled = setup.settings.quakeTerminal.enabled
         if didApplySetup, let prompt = trySetupPrompt(bindings) {
             Text(prompt)
                 .font(.callout)
@@ -368,8 +355,7 @@ struct WelcomeView: View {
             WelcomeFeatureRow(
                 feature: feature,
                 content: feature.content(
-                    bindings: feature == .quakeTerminal && !quakeEnabled ? setup.settings.hotkeyBindings : bindings,
-                    quakeEnabled: quakeEnabled,
+                    bindings: bindings,
                     barEnabled: setup.settings.workspaceBar.enabled
                 ),
                 onOpenSettings: onOpenSettings
