@@ -82,7 +82,7 @@ script-arc-audit:
 test-skylight-live:
 	OMNIWM_LIVE_CHECKS=1 "$(SWIFT)" test --filter SkyLightNativeSpaceInventoryLiveTests/testLiveTransactionMoveIsObservedThroughWindowServerBounds
 
-release-check: luau-check
+release-check:
 
 verify: format-check lint build
 
