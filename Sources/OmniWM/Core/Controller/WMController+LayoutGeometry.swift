@@ -65,34 +65,20 @@ extension WMController {
     }
 
     private func buildLayoutFrames(for monitor: Monitor, scale: CGFloat) -> MonitorLayoutFrames {
-        let bar = workspaceBarBaseReservedInsets(for: monitor)
-        let room = workspaceBarRoom(for: monitor)
-        let reserved = room.map { roomReservedInsets($0, bar: bar, monitor: monitor) } ?? bar
-        var borderReservation = bar
-        for (edge, reservation) in room?.edges ?? [:] where reservation.mode == .total {
-            borderReservation[keyPath: edge.strut] = 0
-        }
         let gaps = settings.gaps.resolved(for: monitor)
         let menuBarInset = max(0, monitor.frame.maxY - monitor.visibleFrame.maxY)
-        let normalizedTop = normalizedTopStrut(
-            top: gaps.outerGapTop,
-            menuBarInset: menuBarInset,
-            reservedTopInset: bar.top
-        )
-        var rawStruts = Struts(
-            left: gaps.outerGapLeft + bar.left,
-            right: gaps.outerGapRight + bar.right,
-            top: normalizedTop,
-            bottom: gaps.outerGapBottom + bar.bottom
+        let rawStruts = Struts(
+            left: gaps.outerGapLeft,
+            right: gaps.outerGapRight,
+            top: normalizedTopStrut(top: gaps.outerGapTop, menuBarInset: menuBarInset, reservedTopInset: 0),
+            bottom: gaps.outerGapBottom
         )
         let clearance = borderClearance(scale: scale)
-        let roomed = room.map { roomLayoutStruts($0, base: rawStruts, bar: bar, monitor: monitor, scale: scale) }
-        if let roomed { rawStruts = roomed.struts }
         let effectiveStruts = Struts(
-            left: max(rawStruts.left, borderReservation.left + clearance),
-            right: max(rawStruts.right, borderReservation.right + clearance),
-            top: max(rawStruts.top, borderReservation.top + clearance),
-            bottom: max(rawStruts.bottom, borderReservation.bottom + clearance)
+            left: max(rawStruts.left, clearance),
+            right: max(rawStruts.right, clearance),
+            top: max(rawStruts.top, clearance),
+            bottom: max(rawStruts.bottom, clearance)
         )
         let rawWorkingFrame = computeWorkingArea(parentArea: monitor.visibleFrame, scale: scale, struts: rawStruts)
         let workingFrame = computeWorkingArea(parentArea: monitor.visibleFrame, scale: scale, struts: effectiveStruts)
@@ -103,15 +89,13 @@ extension WMController {
             borderSafeFillFrame = workingFrame
         } else {
             (fullscreenLayoutFrame, borderSafeFillFrame) = ungappedFullscreenFrames(
-                for: monitor, scale: scale, reserved: reserved, borderReservation: borderReservation,
-                clearance: clearance
+                for: monitor, scale: scale, clearance: clearance
             )
         }
         return MonitorLayoutFrames(
             workingFrame: workingFrame,
             borderSafeFillFrame: borderSafeFillFrame,
-            fullscreenLayoutFrame: fullscreenLayoutFrame,
-            roomGapLimits: roomed?.gapLimits ?? [:]
+            fullscreenLayoutFrame: fullscreenLayoutFrame
         )
     }
 
@@ -128,7 +112,7 @@ extension WMController {
         let gap = innerGap(for: monitor, scale: scale)
         let frames = layoutFrames(for: monitor, scale: scale)
         return NiriInteractionGeometry(
-            workingFrame: niriWorkingFrame(frames.workingFrame, roomGapLimits: frames.roomGapLimits, gap: gap),
+            workingFrame: niriWorkingFrame(frames.workingFrame, gap: gap),
             innerGap: gap,
             scale: scale
         )
@@ -188,13 +172,9 @@ extension WMController {
                 let viewFrame = layout.key.monitor.frame
                 let scale = layout.key.scale
                 let gapValue = gap.value
-                var workingFrame = layout.value.workingFrame
-                if !usesEdgeGaps || !layout.value.roomGapLimits.isEmpty {
-                    workingFrame = niriWorkingFrame(
-                        workingFrame, roomGapLimits: layout.value.roomGapLimits,
-                        gap: gapValue, usesEdgeGaps: usesEdgeGaps
-                    )
-                }
+                let workingFrame = niriWorkingFrame(
+                    layout.value.workingFrame, gap: gapValue, usesEdgeGaps: usesEdgeGaps
+                )
                 return (WorkingAreaContext(workingFrame: workingFrame, viewFrame: viewFrame, scale: scale), gapValue)
             }
         }
@@ -212,59 +192,26 @@ extension WMController {
     func niriWorkingFrame(for monitor: Monitor) -> CGRect {
         let scale = backingScaleFactor(for: monitor)
         let frames = layoutFrames(for: monitor, scale: scale)
-        return niriWorkingFrame(
-            frames.workingFrame, roomGapLimits: frames.roomGapLimits, gap: innerGap(for: monitor, scale: scale)
-        )
+        return niriWorkingFrame(frames.workingFrame, gap: innerGap(for: monitor, scale: scale))
     }
 
-    func niriWorkingFrame(
-        _ workingFrame: CGRect, roomGapLimits: [WorkspaceBarRoom.Edge: CGFloat], gap: CGFloat
-    ) -> CGRect {
-        Self.niriWorkingFrame(
-            workingFrame,
-            roomGapLimits: roomGapLimits,
-            gap: gap,
-            usesEdgeGaps: settings.niri.edgeGaps
-        )
+    func niriWorkingFrame(_ workingFrame: CGRect, gap: CGFloat) -> CGRect {
+        Self.niriWorkingFrame(workingFrame, gap: gap, usesEdgeGaps: settings.niri.edgeGaps)
     }
 
     @inline(__always)
-    private static func niriWorkingFrame(
-        _ workingFrame: CGRect,
-        roomGapLimits: borrowing [WorkspaceBarRoom.Edge: CGFloat],
-        gap: CGFloat,
-        usesEdgeGaps: Bool
-    ) -> CGRect {
-        guard usesEdgeGaps else { return workingFrame.insetBy(dx: -gap, dy: -gap) }
-        var frame = workingFrame
-        var index = roomGapLimits.startIndex
-        while index != roomGapLimits.endIndex {
-            let (edge, limit) = roomGapLimits[index]
-            roomGapLimits.formIndex(after: &index)
-            let outset = min(gap, limit)
-            switch edge {
-            case .left:
-                frame.origin.x -= outset
-                frame.size.width += outset
-            case .right: frame.size.width += outset
-            case .bottom:
-                frame.origin.y -= outset
-                frame.size.height += outset
-            case .top: frame.size.height += outset
-            }
-        }
-        return frame
+    private static func niriWorkingFrame(_ workingFrame: CGRect, gap: CGFloat, usesEdgeGaps: Bool) -> CGRect {
+        usesEdgeGaps ? workingFrame : workingFrame.insetBy(dx: -gap, dy: -gap)
     }
 
     func niriFullscreenLayoutFrame(
         _ fullscreenLayoutFrame: CGRect,
         workingFrame: CGRect,
-        roomGapLimits: [WorkspaceBarRoom.Edge: CGFloat],
         monitor: Monitor,
         gap: CGFloat
     ) -> CGRect {
         guard settings.gaps.resolvedFullscreenUsesOuterGaps(for: monitor) else { return fullscreenLayoutFrame }
-        return niriWorkingFrame(workingFrame, roomGapLimits: roomGapLimits, gap: gap).insetBy(dx: gap, dy: gap)
+        return niriWorkingFrame(workingFrame, gap: gap).insetBy(dx: gap, dy: gap)
     }
 
     func fullscreenLayoutFrame(for monitor: Monitor) -> CGRect {
@@ -289,126 +236,27 @@ extension WMController {
         )
     }
 
-    func workspaceBarReservedInsets(for monitor: Monitor) -> Struts {
-        let bar = workspaceBarBaseReservedInsets(for: monitor)
-        guard let room = workspaceBarRoom(for: monitor) else { return bar }
-        return roomReservedInsets(room, bar: bar, monitor: monitor)
-    }
-
-    private func workspaceBarBaseReservedInsets(for monitor: Monitor) -> Struts {
-        let resolved = settings.workspaceBar.resolved(for: monitor)
-        return WorkspaceBarGeometry.resolve(
-            monitor: monitor,
-            resolved: resolved,
-            isVisible: isWorkspaceBarConfiguredVisible(on: monitor, resolved: resolved)
-        ).reservedInsets
-    }
-
-    private func workspaceBarRoom(for monitor: Monitor) -> WorkspaceBarRoom? {
-        guard settings.island.enabled, let room = settings.workspaceBar.profileOverride?.room,
-              room.includes(monitor), isWorkspaceBarEnabled(
-                  on: monitor,
-                  resolved: settings.workspaceBar.resolved(for: monitor)
-              )
-        else { return nil }
-        return room
-    }
-
-    private func roomValue(_ reservation: WorkspaceBarRoom.Reservation, monitor: Monitor) -> CGFloat {
-        let clear: CGFloat = switch reservation.clear {
-        case .none: 0
-        case .notch: monitor.hasNotch && monitor.notchRange != nil ? monitor.notchHeight : 0
-        case .menuBar: max(0, monitor.frame.maxY - monitor.visibleFrame.maxY)
-        }
-        return reservation.value + clear
-    }
-
-    private func roomReservedInsets(_ room: WorkspaceBarRoom, bar: Struts, monitor: Monitor) -> Struts {
-        var result = bar
-        let inset = max(0, monitor.frame.maxY - monitor.visibleFrame.maxY)
-        for (edge, reservation) in room.edges {
-            let value = max(0, roomValue(reservation, monitor: monitor) - (edge == .top ? inset : 0))
-            switch reservation.mode {
-            case .add: result[keyPath: edge.strut] += value
-            case .total: result[keyPath: edge.strut] = value
-            }
-        }
-        if let dock = room.dock {
-            result[keyPath: dock.edge.strut] = max(
-                bar[keyPath: dock.edge.strut], result[keyPath: dock.edge.strut],
-                dock.value - (dock.edge == .top ? inset : 0)
-            )
-        }
-        return result
-    }
-
-    private func roomLayoutStruts(
-        _ room: WorkspaceBarRoom, base: Struts, bar: Struts, monitor: Monitor, scale: CGFloat
-    ) -> (struts: Struts, gapLimits: [WorkspaceBarRoom.Edge: CGFloat]) {
-        var result = base
-        var limits: [WorkspaceBarRoom.Edge: CGFloat] = [:]
-        let inset = max(0, monitor.frame.maxY - monitor.visibleFrame.maxY)
-        let clearance = borderClearance(scale: scale)
-        for (edge, reservation) in room.edges {
-            let value = roomValue(reservation, monitor: monitor)
-            switch reservation.mode {
-            case .add where edge == .top:
-                result.top = normalizedTopStrut(
-                    top: settings.gaps.resolved(for: monitor).outerGapTop + value,
-                    menuBarInset: inset, reservedTopInset: bar.top
-                )
-            case .add: result[keyPath: edge.strut] += value
-            case .total:
-                result[keyPath: edge.strut] = max(clearance, value - (edge == .top ? inset : 0))
-                limits[edge] = .infinity
-            }
-        }
-        if let dock = room.dock {
-            let strut = dock.edge.strut
-            let exact = limits[dock.edge] != nil && result[keyPath: strut] >= base[keyPath: strut]
-            let floor = max(base[keyPath: strut], result[keyPath: strut])
-            let value = dock.value - (dock.edge == .top ? inset : 0)
-            result[keyPath: strut] = max(floor, value)
-            let gapFloor = max(clearance, floor)
-            limits[dock.edge] = exact ? .infinity : value > gapFloor ? value - gapFloor : nil
-        }
-        return (result, limits)
+    /// Reported over IPC as `reservedInsets`; the workspace bar was removed, so nothing is reserved.
+    func workspaceBarReservedInsets(for _: Monitor) -> Struts {
+        Struts(left: 0, right: 0, top: 0, bottom: 0)
     }
 
     private func ungappedFullscreenFrames(
         for monitor: Monitor,
         scale: CGFloat,
-        reserved: Struts,
-        borderReservation: Struts,
         clearance: CGFloat
     ) -> (layout: CGRect, borderSafe: CGRect) {
         let layout = computeWorkingArea(
             parentArea: monitor.visibleFrame,
             scale: scale,
-            struts: reserved
+            struts: Struts(left: 0, right: 0, top: 0, bottom: 0)
         )
         let borderSafe = computeWorkingArea(
             parentArea: monitor.visibleFrame,
             scale: scale,
-            struts: Struts(
-                left: max(reserved.left, borderReservation.left + clearance),
-                right: max(reserved.right, borderReservation.right + clearance),
-                top: max(reserved.top, borderReservation.top + clearance),
-                bottom: max(reserved.bottom, borderReservation.bottom + clearance)
-            )
+            struts: Struts(left: clearance, right: clearance, top: clearance, bottom: clearance)
         )
         return (layout, borderSafe)
-    }
-}
-
-extension WorkspaceBarRoom.Edge {
-    fileprivate var strut: WritableKeyPath<Struts, CGFloat> {
-        switch self {
-        case .top: \.top
-        case .left: \.left
-        case .right: \.right
-        case .bottom: \.bottom
-        }
     }
 }
 

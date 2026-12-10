@@ -3,31 +3,19 @@
 
 import AppKit
 import OmniWM
-import SwiftUI
 
 @main
-struct OmniWMApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var bootstrap: AppBootstrapState
-
-    init() {
+@MainActor
+enum OmniWMApp {
+    static func main() {
         FormattingLocale.pinEnglish()
-        AppRelaunch.awaitPredecessor()
         let bootstrap = AppBootstrapState()
-        _bootstrap = State(wrappedValue: bootstrap)
         AppDelegate.sharedBootstrap = bootstrap
-    }
-
-    var body: some Scene {
-        Settings {
-            EmptyView()
-        }
-        .commands {
-            CommandGroup(replacing: .appSettings) {
-                Button("Settings…") { bootstrap.showSettings() }
-                    .keyboardShortcut(",", modifiers: .command)
-                    .disabled(!bootstrap.isReady)
-            }
+        let delegate = AppDelegate()
+        let application = NSApplication.shared
+        application.delegate = delegate
+        withExtendedLifetime((bootstrap, delegate)) {
+            application.run()
         }
     }
 }
