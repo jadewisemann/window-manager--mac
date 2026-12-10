@@ -1,0 +1,48 @@
+name: Build and test
+
+on:
+  push:
+    branches: ['refactor/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ${{ vars.OMNIWM_HOSTED_MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Describe the runner
+        run: |
+          sw_vers
+          ls -d /Applications/Xcode*.app
+      - uses: ./.github/actions/setup-swift
+      - name: Build the app and the CLI
+        run: swift build --arch arm64
+      - name: Build the tests
+        shell: bash
+        run: |
+          set -o pipefail
+          swift build --arch arm64 --build-tests -Xswiftc -continue-building-after-errors 2>&1 | tee "$RUNNER_TEMP/build-tests.log"
+      - name: Run the tests
+        shell: bash
+        run: |
+          set -o pipefail
+          swift test --skip-build --arch arm64 --parallel 2>&1 | tee "$RUNNER_TEMP/tests.log"
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: logs
+          path: ${{ runner.temp }}/*.log
+          if-no-files-found: ignore
+          retention-days: 7
